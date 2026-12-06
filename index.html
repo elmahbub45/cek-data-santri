@@ -4083,6 +4083,87 @@
       100% { opacity: 0.8; }
     }
 
+    /* ==================================================
+       PANTAUAN HARIAN
+       ================================================== */
+
+    .pantauan-harian-card {
+      margin-bottom: 14px;
+      padding: 16px 18px;
+      border: 1px solid rgba(212, 167, 44, 0.34);
+      border-radius: 20px;
+      background: linear-gradient(145deg, #ffffff 0%, #fbfaf4 100%);
+      box-shadow: 0 8px 22px rgba(22, 64, 40, 0.06);
+    }
+
+    .pantauan-harian-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pantauan-harian-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .pantauan-harian-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--premium-ink, #183629);
+      line-height: 1.25;
+    }
+
+    .pantauan-harian-date {
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--premium-muted, #6f7f75);
+    }
+
+    .pantauan-harian-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .pantauan-harian-badge.is-hadir {
+      background: #eaf6ee;
+      color: #166534;
+      border-color: #bfe3c8;
+    }
+
+    .pantauan-harian-badge.is-terlambat {
+      background: #fdf4e2;
+      color: #946a12;
+      border-color: #ead397;
+    }
+
+    .pantauan-harian-badge.is-tidak-hadir {
+      background: #fbeceb;
+      color: #b42323;
+      border-color: #e8b4b4;
+    }
+
+    .pantauan-harian-note {
+      margin: 12px 0 0;
+      padding-top: 11px;
+      border-top: 1px dashed #e2e8df;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #33483d;
+      white-space: pre-line;
+    }
+
   </style>
 
   <!-- Google Analytics -->
@@ -4393,6 +4474,54 @@
           </div>
 
         </div>
+
+      </section>
+
+      <!-- ==================================================
+           PANTAUAN HARIAN
+           ================================================== -->
+
+      <section
+        id="pantauanHarianSection"
+        class="pantauan-harian-card hidden"
+        aria-live="polite"
+      >
+
+        <div class="pantauan-harian-header">
+
+          <div class="pantauan-harian-title-wrap">
+
+            <div class="card-title-icon">
+              📌
+            </div>
+
+            <div>
+              <div class="pantauan-harian-label">
+                Pantauan Harian
+              </div>
+              <div
+                id="pantauanHarianTanggal"
+                class="pantauan-harian-date"
+              >
+                -
+              </div>
+            </div>
+
+          </div>
+
+          <span
+            id="pantauanHarianStatus"
+            class="pantauan-harian-badge"
+          >
+            -
+          </span>
+
+        </div>
+
+        <p
+          id="pantauanHarianKeterangan"
+          class="pantauan-harian-note hidden"
+        ></p>
 
       </section>
 
@@ -5651,7 +5780,7 @@ function tampilkanPengumumanAwal(pengumuman) {
     ).classList.add(
       'hidden'
     );
-
+    tampilkanPantauanHarian(null);
     window.scrollTo({
       top: 0,
       behavior: 'smooth'
@@ -6070,6 +6199,52 @@ if (modePembaruan) {
      TAMPILKAN DATA (DIJAMIN BERSIH & RAPI)
      ================================================== */
 
+  function tampilkanPantauanHarian(info) {
+    const section = document.getElementById('pantauanHarianSection');
+    const elTanggal = document.getElementById('pantauanHarianTanggal');
+    const elStatus = document.getElementById('pantauanHarianStatus');
+    const elKeterangan = document.getElementById('pantauanHarianKeterangan');
+
+    if (!section || !elTanggal || !elStatus || !elKeterangan) {
+      return;
+    }
+
+    const statusTeks = info ? String(info.status || '').trim() : '';
+    const tampil = Boolean(info && info.tampil && statusTeks !== '');
+
+    if (!tampil) {
+      section.classList.add('hidden');
+      elKeterangan.textContent = '';
+      elKeterangan.classList.add('hidden');
+      return;
+    }
+
+    setText('pantauanHarianTanggal', info.tanggal || '');
+    setText('pantauanHarianStatus', statusTeks);
+
+    elStatus.className = 'pantauan-harian-badge';
+    const statusLower = statusTeks.toLowerCase();
+
+    if (statusLower === 'hadir') {
+      elStatus.classList.add('is-hadir');
+    } else if (statusLower.indexOf('terlambat') !== -1) {
+      elStatus.classList.add('is-terlambat');
+    } else if (statusLower === 'tidak hadir') {
+      elStatus.classList.add('is-tidak-hadir');
+    }
+
+    const keteranganTeks = String(info.keterangan || '').trim();
+    if (keteranganTeks !== '') {
+      elKeterangan.textContent = keteranganTeks;
+      elKeterangan.classList.remove('hidden');
+    } else {
+      elKeterangan.textContent = '';
+      elKeterangan.classList.add('hidden');
+    }
+
+    section.classList.remove('hidden');
+  }
+
   function tampilkanData(data) {
 
     // --- CEK APAKAH INI PERTAMA KALI LOGIN ---
@@ -6114,6 +6289,7 @@ if (modePembaruan) {
       lama = data.lamaSantri.teks || '-';
     }
     setText('lamaSantri', lama);
+    tampilkanPantauanHarian(data.pantauanHarian);
 
     /* -----------------------------------------------
        STATISTIK ABSENSI
@@ -6222,6 +6398,8 @@ if (modePembaruan) {
     } else {
       document.getElementById('keteranganSection').classList.add('hidden');
     }
+    
+    
 
     /* -----------------------------------------------
        TAMPILKAN HASIL
